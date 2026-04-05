@@ -1,0 +1,161 @@
+Звіт з лабораторної роботи
+Тема: Рекурсія — основи
+Виконав: Пономаренко Олег
+
+Всі завдання виконані виключно рекурсивно (без циклів). Кожна задача реалізована двома способами: головна рекурсія (head recursion) та хвостова рекурсія (tail recursion).
+
+Завдання 1. Рядок у зворотньому порядку
+Умова: функція приймає рядок і друкує його у зворотньому порядку. Вхід: "tiger" → Вихід: "regit"
+— Головна рекурсія (head recursion):
+def reverse_print_head(s):
+    if len(s) == 0:
+        return
+    reverse_print_head(s[1:])  # спочатку рекурсивний виклик
+    print(s[0], end='')        # потім дія
+
+reverse_print_head('tiger')  # regit
+— Хвостова рекурсія (tail recursion):
+def reverse_print_tail(s, acc=''):
+    if len(s) == 0:
+        print(acc)  # дія в кінці
+        return
+    reverse_print_tail(s[1:], s[0] + acc)  # рекурсія — останній виклик
+
+reverse_print_tail('tiger')  # regit
+Пояснення: у head recursion — дія після рекурсивного виклику. У tail recursion — рекурсивний виклик є останньою операцією, акумулятор acc зберігає проміжний результат.
+
+Завдання 2. Swap пар у зв'язаному списку
+Умова: поміняти місцями кожні два сусідні вузли. Input: [1,2,3,4] → Output: [2,1,4,3]
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+— Головна рекурсія:
+def swap_pairs_head(head):
+    # Базовий випадок: 0 або 1 нод
+    if not head or not head.next:
+        return head
+    # Зберігаємо другий вузол
+    second = head.next
+    # Рекурсивно обробляємо решту
+    head.next = swap_pairs_head(second.next)
+    # Міняємо місцями
+    second.next = head
+    return second
+
+— Хвостова рекурсія (через акумулятор):
+def swap_pairs_tail(head, prev=None):
+    if not head or not head.next:
+        return
+    second = head.next
+    head.next = second.next
+    second.next = head
+    if prev:
+        prev.next = second
+    swap_pairs_tail(head.next, head)  # tail call
+    return second
+
+Перевірка:
+# Побудова списку [1,2,3,4]
+def make_list(vals):
+    if not vals: return None
+    return ListNode(vals[0], make_list(vals[1:]))
+
+def print_list(head):
+    if not head: return
+    print(head.val, end=' -> ')
+    print_list(head.next)
+
+head = make_list([1, 2, 3, 4])
+new_head = swap_pairs_head(head)
+print_list(new_head)  # 2 -> 1 -> 4 -> 3
+
+# Тест порожнього списку:
+print(swap_pairs_head(None))  # None
+
+# Тест одного елементу:
+print_list(swap_pairs_head(make_list([1])))  # 1
+
+Завдання 3. Числа Фібоначчі
+Умова: F(0)=0, F(1)=1, F(n)=F(n-1)+F(n-2)
+— Головна рекурсія:
+def fib_head(n):
+    if n == 0: return 0
+    if n == 1: return 1
+    return fib_head(n - 1) + fib_head(n - 2)  # два виклики перед поверненням
+
+print(fib_head(2))  # 1
+print(fib_head(3))  # 2
+print(fib_head(4))  # 3
+— Хвостова рекурсія (лінійна — O(n) замість O(2^n)):
+def fib_tail(n, a=0, b=1):
+    if n == 0: return a
+    if n == 1: return b
+    return fib_tail(n - 1, b, a + b)  # tail call з акумуляторами
+
+print(fib_tail(2))  # 1
+print(fib_tail(3))  # 2
+print(fib_tail(4))  # 3
+Пояснення: head recursion викликає себе двічі — складність O(2^n). Tail recursion використовує акумулятори a та b — складність O(n), набагато ефективніше.
+
+Завдання 4. Сходинки (Climbing Stairs)
+Умова: скільки унікальних комбінацій кроків (1 або 2) щоб дійти до вершини? n=2→2, n=3→3
+— Головна рекурсія:
+def climb_head(n):
+    if n <= 0: return 0
+    if n == 1: return 1
+    if n == 2: return 2
+    return climb_head(n - 1) + climb_head(n - 2)
+
+print(climb_head(2))  # 2
+print(climb_head(3))  # 3
+print(climb_head(5))  # 8
+— Хвостова рекурсія:
+def climb_tail(n, a=1, b=2):
+    if n == 1: return a
+    if n == 2: return b
+    return climb_tail(n - 1, b, a + b)  # tail call
+
+print(climb_tail(2))  # 2
+print(climb_tail(3))  # 3
+print(climb_tail(5))  # 8
+Зауваження: задача ідентична Фібоначчі, зсунута на 1. climb(n) = fib(n+1). Обмеження: 1 <= n <= 45.
+
+Завдання 5. Піднесення до степеня (pow)
+Умова: реалізувати pow(x, n), включаючи від'ємні степені.
+— Головна рекурсія:
+def pow_head(x, n):
+    if n < 0:
+        return pow_head(1 / x, -n)
+    if n == 0:
+        return 1
+    if n % 2 == 0:
+        half = pow_head(x, n // 2)  # fast power
+        return half * half
+    return x * pow_head(x, n - 1)
+
+print(round(pow_head(2.0, 10), 5))   # 1024.0
+print(round(pow_head(2.1, 3), 5))    # 9.261
+print(round(pow_head(2.0, -2), 5))   # 0.25
+— Хвостова рекурсія (з акумулятором):
+def pow_tail(x, n, acc=1.0):
+    if n < 0:
+        return pow_tail(1 / x, -n, acc)
+    if n == 0:
+        return acc
+    if n % 2 == 1:
+        return pow_tail(x * x, n // 2, acc * x)  # непарний
+    return pow_tail(x * x, n // 2, acc)          # парний
+
+print(round(pow_tail(2.0, 10), 5))   # 1024.0
+print(round(pow_tail(2.1, 3), 5))    # 9.261
+print(round(pow_tail(2.0, -2), 5))   # 0.25
+Пояснення: використовується швидке піднесення до степеня (fast exponentiation) — замість n кроків 
+використовується log2(n) кроків. Акумулятор acc зберігає поточний добуток.
+
+Висновок
+У ході виконання лабораторної роботи реалізовані 5 рекурсивних задач без використання циклів. 
+Головна рекурсія (head recursion) виконує дію після рекурсивного виклику. 
+Хвостова рекурсія (tail recursion) — рекурсивний виклик є останньою операцією, що дозволяє оптимізувати стек. 
+Для задач Фібоначчі та піднесення до степеня хвостова рекурсія значно ефективніша.
